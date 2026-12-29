@@ -1,0 +1,101 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile, readFile, rm, readdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+
+const url = 'https://xmgfood.com/example/';
+const label = '1 × 10 kg';
+const fixture = {
+  origin: 'https://xmgfood.com',
+  path: '/request-a-quote/',
+  products: [
+    {
+      aliases: [],
+      guides: [],
+      uses: '',
+      slug: 'example',
+      name: 'Example peas',
+      url,
+      date: '2025-01-01',
+      applications: {},
+      documents: [],
+      packing: { bulk: [label] },
+      forms: [
+        {
+          id: 'whole',
+          label: 'Whole',
+          sizes: [{ id: 'small', label: 'Small' }],
+          xmgPacking: {
+            by: 'Example',
+            asOf: '2025-01-01',
+            options: [{ family: 'bulk', label, caseKg: 10, unitsPerCarton: 1, unitGrams: 10000 }],
+          },
+        },
+      ],
+    },
+  ],
+  excerpts: [
+    { title: 'Example', section: 'Storage', text: 'Keep frozen', product: 'example', url },
+  ],
+};
+
+test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), 'sourcing-'));
+
+  const file = join(cwd, 'example.json');
+  await writeFile(file, JSON.stringify(fixture));
+  const client = new Client({ name: 'example', version: '1.0.0' });
+  t.after(async () => {
+    await client.close();
+    await rm(cwd, { recursive: true, force: true });
+  });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      cwd,
+      args: [
+        '--import=data:text/javascript,globalThis.fetch=()=>process.exit(2)',
+        fileURLToPath(new URL('../src/index.mjs', import.meta.url)),
+        '--snapshot',
+        file,
+      ],
+    }),
+  );
+  const { tools } = await client.listTools();
+  assert.equal(tools.length, 8);
+  assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
+  const call = (name, args) => client.callTool({ name: 'xmg_' + name, arguments: args });
+  const product = { product: 'example' };
+  const selection = { ...product, form: 'whole', size: 'small', quantity: 25, unit: 'kg' };
+  for (const [name, args] of Object.entries({
+    search_products: { query: 'peas' },
+    get_product: product,
+    match_specification: { ...product, form: 'whole', size: 'small' },
+    check_packing: { ...selection, pack: label },
+    search_knowledge: { query: 'frozen' },
+    get_evidence: product,
+    prepare_inquiry: { ...selection, pack: label },
+  })) {
+    const result = await call(name, args);
+    assert.ok(result.structuredContent, name + JSON.stringify(result.content));
+  }
+  const result = await call('compare_packs', selection);
+  const row = result.structuredContent.options[0];
+  assert.deepEqual(
+    row.alternatives.map((a) => a.cartons),
+    [2, 3],
+  );
+  assert.equal(
+    row.selectionUrl,
+    'https://xmgfood.com/request-a-quote/#xmg-sourcing?product=example&form=whole&size=small&pack=1%20%C3%97%2010%20kg&quantity=25&unit=kg',
+  );
+  assert.equal((await call('prepare_inquiry', { ...product, email: 'invalid' })).isError, true);
+  assert.equal((await call('compare_packs', { ...selection, quantity: -1 })).isError, true);
+  assert.equal((await call('get_product', { product: 'unknown' })).isError, true);
+  assert.deepEqual(await readdir(cwd), ['example.json']);
+  assert.equal(await readFile(file, 'utf8'), JSON.stringify(fixture));
+});
