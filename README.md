@@ -12,6 +12,10 @@ For the [12 mm diced strawberry example](https://xmgfood.com/frozen-fruits/straw
 
 The tools return product sources and review links. The buyer reviews the specification and sends the inquiry on the website. Prices, production dates and shipment terms are agreed for the individual order.
 
+## Inspect the tools before connecting
+
+The [XMG Food listing on Glama](https://glama.ai/mcp/servers/jimzhang19820810-sudo/xmg-food-sourcing-mcp) shows the available tools, their inputs and read-only status. To check an order, try `xmg_compare_packs` in the [MCP Inspector](https://glama.ai/mcp/inspector) with the example below. You can also check the hosted URL and source repository in the [official MCP Registry](https://registry.modelcontextprotocol.io/?q=xmgfood).
+
 ## Connect to the hosted server
 
 Choose Streamable HTTP in your MCP client and enter `https://xmgfood.com/mcp`. The public sourcing tools need no API key. For clients using a URL-based MCP configuration, the entry looks like this.
