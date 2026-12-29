@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.xmgfood/frozen-food-sourcing",
+  "title": "XMG Food – Frozen Food Sourcing MCP",
+  "description": "Find IQF fruits, vegetables and mushrooms. Compare packs, calculate cartons and draft an RFQ.",
+  "version": "2.0.0",
+  "websiteUrl": "https://xmgfood.com/mcp/guide",
+  "repository": {
+    "url": "https://github.com/jimzhang19820810-sudo/xmg-food-sourcing-mcp",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://xmgfood.com/mcp"
+    }
+  ]
+}

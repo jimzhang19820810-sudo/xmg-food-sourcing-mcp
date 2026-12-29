@@ -1,0 +1,30 @@
+{
+  "name": "xmg-food-sourcing-mcp",
+  "version": "2.0.0",
+  "description": "Read-only XMG Food sourcing tools for MCP clients over stdio",
+  "type": "module",
+  "license": "MIT",
+  "author": "XMG Food",
+  "homepage": "https://xmgfood.com/mcp/guide",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jimzhang19820810-sudo/xmg-food-sourcing-mcp.git"
+  },
+  "keywords": ["mcp", "mcp-server", "iqf", "frozen-food", "procurement", "rfq"],
+  "bin": {
+    "xmg-food-sourcing-mcp": "src/index.mjs"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}
