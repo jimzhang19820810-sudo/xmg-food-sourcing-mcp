@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.xmgfood/frozen-food-sourcing",
   "title": "XMG Food – Frozen Food Sourcing MCP",
-  "description": "Find IQF fruits, vegetables and mushrooms. Compare packs, calculate cartons and draft an RFQ.",
-  "version": "2.0.1",
+  "description": "9 IQF sourcing tools to find products, read guides, compare packs, count cartons and draft RFQs.",
+  "version": "2.1.0",
   "websiteUrl": "https://xmgfood.com/mcp/guide",
   "repository": {
     "url": "https://github.com/jimzhang19820810-sudo/xmg-food-sourcing-mcp",
@@ -14,5 +14,49 @@
       "type": "streamable-http",
       "url": "https://xmgfood.com/mcp"
     }
-  ]
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "toolCount": 9,
+      "tools": [
+        {
+          "name": "xmg_search_products",
+          "description": "Find XMG products by name or cut. Include the target size and order weight for a packing recommendation and a quotation link."
+        },
+        {
+          "name": "xmg_get_product",
+          "description": "Get cuts, reference sizes, packing choices and document requests for one XMG product."
+        },
+        {
+          "name": "xmg_match_specification",
+          "description": "Check a cut or given size against published product options. An unmatched request needs manual review."
+        },
+        {
+          "name": "xmg_check_packing",
+          "description": "Return the XMG suggested pack for a cut or use an explicit pack. Include the order weight for a carton and inner bag count."
+        },
+        {
+          "name": "xmg_search_knowledge",
+          "description": "Search product FAQs, buyer articles, cold chain, inspection, certificates, traceability and export documents. Use xmg_read_guide with a result URL for more passages."
+        },
+        {
+          "name": "xmg_get_evidence",
+          "description": "List product, inspection and document references. A facility or certificate must be confirmed for each order."
+        },
+        {
+          "name": "xmg_prepare_inquiry",
+          "description": "Draft an English RFQ and a review link. Never sends, saves, quotes or places an order. Do not include contact details."
+        },
+        {
+          "name": "xmg_compare_packs",
+          "description": "Compare packs by net weight (kg, mt, lb), outer_units (cartons, cases or drums) or inner_units (individual packs in multi-packs). For counts enter 1 to 1000000 whole units. Use IDs from xmg_get_product. Each option gives its own net kg, counts, planning basis and review links. Report both whole alternatives when needed."
+        },
+        {
+          "name": "xmg_read_guide",
+          "description": "Read six passages from one indexed product page, policy or buying guide using the exact source URL from xmg_search_knowledge or xmg_get_evidence. Supply nextOffset as offset to read the next passages."
+        }
+      ],
+      "toolsUrl": "https://xmgfood.com/mcp/tools"
+    }
+  }
 }

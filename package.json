@@ -1,6 +1,6 @@
 {
   "name": "xmg-food-sourcing-mcp",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Read-only XMG Food sourcing tools for MCP clients over stdio",
   "type": "module",
   "license": "MIT",

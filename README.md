@@ -1,4 +1,6 @@
-# XMG Food Sourcing MCP
+# XMG Food Sourcing MCP 2.1.0
+
+[Explore the nine tools](#tools) · [Plan a mixed order](https://xmgfood.com/mcp) · [Read the buyer guide](https://xmgfood.com/mcp/guide)
 
 Search XMG Food’s frozen fruit, vegetable and mushroom catalog from an MCP client. Compare IQF cuts and pack sizes, check the net weight of an order, and draft an English request for quotation (RFQ).
 
@@ -56,7 +58,7 @@ Configure a local MCP client to start the server. Change the path to the locatio
 }
 ```
 
-By default, each tool or resource request goes to `https://xmgfood.com/mcp` over HTTPS. This mode requires internet access. The bridge sends tool names and arguments or resource identifiers and cursors. It omits client metadata and credentials. Use only public sourcing details.
+Tool discovery runs locally using the nine published schemas. In live mode, tool calls and resource requests go to `https://xmgfood.com/mcp` over HTTPS. This mode requires internet access. The bridge sends tool names and arguments or resource identifiers and cursors. It omits client metadata and credentials. Use only public sourcing details.
 
 To read a guide, call `xmg_search_knowledge`, copy a result URL into `xmg_read_guide` as `url`, and pass the returned `nextOffset` as `offset` to continue. Clients with resource support can also page through `resources/list` using `nextCursor` and read a listed URI with `resources/read`.
 
@@ -68,7 +70,7 @@ Browser navigation to the MCP address opens the sourcing guide. Opening a produc
 
 ## Offline snapshot
 
-Snapshot mode runs the original eight tools in memory and searches saved excerpts. Guide reading and resource browsing require live mode.
+All nine tools also run offline with a saved catalog. Use an exact URL from the saved excerpts for `xmg_read_guide`. Only passages in that snapshot are available. Resource browsing and new website content require live mode.
 
 For an offline session, save a trusted copy of the public JSON outside your checkout and add `"--snapshot", "/absolute/path/to/catalog.json"` to the local client’s `args` array after the script path. The command below waits for an MCP client on standard input.
 
@@ -83,12 +85,14 @@ node src/index.mjs --snapshot /absolute/path/to/catalog.json
 | `xmg_search_products` | Products and suggested matches for an English or Chinese sourcing request |
 | `xmg_get_product` | Product forms, available sizes, pack labels and source information |
 | `xmg_match_specification` | Matches between a buyer’s specification and the listed cuts and sizes |
-| `xmg_compare_packs` | Cartons and inner packs for alternative pack formats at the same net weight |
+| `xmg_compare_packs` | Alternative full cartons for a weight or, in live mode, a count of outer or inner packs |
 | `xmg_check_packing` | The calculation for one packing option, including nearby whole-carton weights where needed |
 | `xmg_search_knowledge` | Relevant purchasing guidance with links to published sources |
 | `xmg_get_evidence` | Product and inspection references and documents to request |
 | `xmg_prepare_inquiry` | An English RFQ draft for the buyer to review |
-| `xmg_read_guide` | Passages from an indexed product page, policy or buyer article (live only) |
+| `xmg_read_guide` | Up to six passages from a source URL, with a continuation offset when available |
+
+In live mode, `xmg_compare_packs` also accepts `outer_units` and `inner_units`. Enter a whole count. For example, if each carton holds 20 bags, a request for 10,001 bags gives two options. Order 500 cartons for 10,000 bags or 501 cartons for 10,020 bags. Review the pack and any estimated values before sending an inquiry.
 
 ## Example tool call
 
@@ -108,6 +112,8 @@ Start with `xmg_get_product` and use the form and size identifiers it returns. T
 ```
 
 Choose the row with the desired `pack` label. Its `selectionUrl` opens the [sourcing assistant](https://xmgfood.com/request-a-quote/#xmg-sourcing) with the selection filled in. For other weights, check the returned status and whole-carton alternatives before drafting the inquiry. Supported weight units are `kg`, `mt` (metric tons) and `lb`.
+
+Use [the order planner](https://xmgfood.com/mcp) to combine products and include a destination, shipment window, trade terms and document requests. The buyer reviews the English draft on the quote form and chooses when to send it.
 
 ## Privacy and scope
 
