@@ -39,6 +39,7 @@ const fixture = {
     },
   ],
   excerpts: [
+    ...Array.from({ length: 6 }, (_, i) => ({ title: 'Example', section: 'Sample', text: String(i), product: 'example', url })),
     { title: 'Example', section: 'Storage', text: 'Keep frozen', product: 'example', url },
   ],
 };
@@ -66,7 +67,8 @@ test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
     }),
   );
   const { tools } = await client.listTools();
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 9);
+  assert.equal(client.getServerVersion().version, '2.1.0');
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   const call = (name, args) => client.callTool({ name: 'xmg_' + name, arguments: args });
   const product = { product: 'example' };
@@ -83,6 +85,16 @@ test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
     const result = await call(name, args);
     assert.ok(result.structuredContent, name + JSON.stringify(result.content));
   }
+  const page = (await call('read_guide', { url })).structuredContent;
+  assert.equal(page.total, 7);
+  assert.equal(page.passages.length, 6);
+  assert.equal(page.nextOffset, 6);
+  const last = (await call('read_guide', { url, offset: page.nextOffset })).structuredContent;
+  assert.deepEqual(last.passages, [{ section: 'Storage', text: 'Keep frozen' }]);
+  assert.equal(last.nextOffset, undefined);
+  for (const invalid of [{ url, offset: 7 }, { url, offset: -1 }, { url: url + 'missing/' },
+    { url: 'https://example.org/' }, { url, extra: true }])
+    assert.equal((await call('read_guide', invalid)).isError, true);
   const result = await call('compare_packs', selection);
   const row = result.structuredContent.options[0];
   assert.deepEqual(
@@ -98,4 +110,25 @@ test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
   assert.equal((await call('get_product', { product: 'unknown' })).isError, true);
   assert.deepEqual(await readdir(cwd), ['example.json']);
   assert.equal(await readFile(file, 'utf8'), JSON.stringify(fixture));
+});
+
+test('live discovery lists the nine release tools without fetching any data', async (t) => {
+  const client = new Client({ name: 'discovery-test', version: '1.0.0' });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: ['--import=data:text/javascript,globalThis.fetch=()=>process.exit(2)',
+      fileURLToPath(new URL('../src/index.mjs', import.meta.url))],
+  }));
+  const { tools } = await client.listTools();
+  const meta = JSON.parse(await readFile(new URL('../server.json', import.meta.url), 'utf8'));
+  const release = meta._meta['io.modelcontextprotocol.registry/publisher-provided'];
+  assert.equal(meta.version, '2.1.0');
+  assert.equal(client.getServerVersion().version, meta.version);
+  assert.equal(new Set(tools.map((t) => t.name)).size, 9);
+  assert.equal(release.toolCount, tools.length);
+  assert.deepEqual(tools.map(({ name, description }) => ({ name, description })), release.tools);
+  assert.ok(tools.every((t) => t.annotations.readOnlyHint));
+  assert.deepEqual(tools.find((t) => t.name === 'xmg_compare_packs').inputSchema.properties.unit.enum,
+    ['kg', 'mt', 'lb', 'outer_units', 'inner_units']);
 });
