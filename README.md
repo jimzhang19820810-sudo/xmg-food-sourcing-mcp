@@ -34,7 +34,7 @@ The endpoint accepts MCP requests over HTTP POST. Use [the human-readable guide]
 
 ## Run the open-source server locally
 
-This repository contains the standalone Node.js implementation of the sourcing tools and an MCP transport over standard input and output. It uses Node.js 22.12 or later and npm. From the repository root, run
+The Node.js server supports live queries and offline catalog snapshots over standard input and output. It uses Node.js 22.12 or later and npm. From the repository root, run
 
 ```sh
 git clone https://github.com/jimzhang19820810-sudo/xmg-food-sourcing-mcp.git
@@ -56,7 +56,19 @@ Configure a local MCP client to start the server. Change the path to the locatio
 }
 ```
 
-The default local server downloads the [public quote catalog](https://xmgfood.com/mcp/sourcing/data/3638.json) once on startup. It then runs tool queries in memory. Restart it to pick up catalog changes. Knowledge search uses excerpts from the snapshot. The hosted service searches a larger collection of published pages.
+By default, each tool or resource request goes to `https://xmgfood.com/mcp` over HTTPS. This mode requires internet access. The bridge sends tool names and arguments or resource identifiers and cursors. It omits client metadata and credentials. Use only public sourcing details.
+
+To read a guide, call `xmg_search_knowledge`, copy a result URL into `xmg_read_guide` as `url`, and pass the returned `nextOffset` as `offset` to continue. Clients with resource support can also page through `resources/list` using `nextCursor` and read a listed URI with `resources/read`.
+
+## Working with the live catalog
+
+Published product pages and buying guides enter the hosted index automatically. Use an exact URL from the results to read the original passages. For example, try "How do I check the stem ratio of frozen broccoli?" or "Which form of blackcurrant works with white chocolate?" For products added without numeric packing rules, read the specification and use the inquiry link to request the missing details.
+
+Browser navigation to the MCP address opens the sourcing guide. Opening a product API link as a web page opens that product on the XMG Food website. API clients can request JSON with `Accept: application/json`.
+
+## Offline snapshot
+
+Snapshot mode runs the original eight tools in memory and searches saved excerpts. Guide reading and resource browsing require live mode.
 
 For an offline session, save a trusted copy of the public JSON outside your checkout and add `"--snapshot", "/absolute/path/to/catalog.json"` to the local client’s `args` array after the script path. The command below waits for an MCP client on standard input.
 
@@ -76,6 +88,7 @@ node src/index.mjs --snapshot /absolute/path/to/catalog.json
 | `xmg_search_knowledge` | Relevant purchasing guidance with links to published sources |
 | `xmg_get_evidence` | Product and inspection references and documents to request |
 | `xmg_prepare_inquiry` | An English RFQ draft for the buyer to review |
+| `xmg_read_guide` | Passages from an indexed product page, policy or buyer article (live only) |
 
 ## Example tool call
 
