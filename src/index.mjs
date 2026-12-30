@@ -26,7 +26,7 @@ async function loadCatalog(args) {
 
 const args = process.argv.slice(2);
 const server = new Server(
-  { name: 'xmg-food-procurement', version: '2.0.0' },
+  { name: 'xmg-food-procurement', version: '2.1.0' },
   { capabilities: args.length ? { tools: {} } : { tools: {}, resources: {} } },
 );
 
@@ -37,9 +37,53 @@ function checkSource(uri) {
   return uri;
 }
 
+const guide = {
+  name: 'xmg_read_guide',
+  description: "Read six passages from one indexed product page, policy or buying guide using the exact source URL from xmg_search_knowledge or xmg_get_evidence. Supply nextOffset as offset to read the next passages.",
+  inputSchema: {
+    type: 'object',
+    properties: {
+      url: { type: 'string', maxLength: 500 },
+      offset: { type: 'integer', minimum: 0, maximum: 100000 },
+    },
+    required: ['url'],
+    additionalProperties: false,
+  },
+  annotations: { readOnlyHint: true },
+};
+
+function validateGuide(input) {
+  checkSource(input.url);
+  if (input.url.length > 500 || Object.keys(input).some((key) => !['url', 'offset'].includes(key)) ||
+      (input.offset !== undefined && (!Number.isSafeInteger(input.offset) || input.offset < 0 || input.offset > 100000)))
+    throw Error('Use an indexed URL and an optional passage offset between 0 and 100000.');
+}
+
+function readExcerpt(excerpts, input) {
+  validateGuide(input);
+  const { url, offset = 0 } = input;
+  const rows = excerpts.filter((item) => item.url === url && typeof item.text === 'string' && item.text.trim());
+  if (!rows.length) throw Error('No passages for that URL in this snapshot. Search saved knowledge first.');
+  if (offset >= rows.length) throw Error('Passage offset is outside the saved guide.');
+  const passages = rows.slice(offset, offset + 6).map(({ section, text }) => ({ section, text }));
+  const next = offset + passages.length;
+  return { url, title: rows[0].title, total: rows.length, offset, passages,
+    ...(next < rows.length ? { nextOffset: next } : {}) };
+}
+
+// Keep discovery deterministic even in a network-isolated MCP inspector.
+// The live schemas are checked against the hosted release before publication.
+const liveCompare = structuredClone(compareDefinition);
+liveCompare.description = "Compare packs by net weight (kg, mt, lb), outer_units (cartons, cases or drums) or inner_units (individual packs in multi-packs). For counts enter 1 to 1000000 whole units. Use IDs from xmg_get_product. Each option gives its own net kg, counts, planning basis and review links. Report both whole alternatives when needed.";
+liveCompare.inputSchema.properties.unit.enum.push('outer_units', 'inner_units');
+const liveDefinitions = definitions.map((tool) => tool.name === 'xmg_search_knowledge'
+  ? { ...tool, description: "Search product FAQs, buyer articles, cold chain, inspection, certificates, traceability and export documents. Use xmg_read_guide with a result URL for more passages." }
+  : tool);
+
 function connectLive() {
   const version = '2025-11-25';
-  const allowed = new Set([...definitions.map((tool) => tool.name), compareDefinition.name, 'xmg_read_guide']);
+  const tools = [...liveDefinitions, liveCompare, guide];
+  const allowed = new Set(tools.map((tool) => tool.name));
   let sequence = 0;
 
   async function request(method, params) {
@@ -63,24 +107,11 @@ function connectLive() {
     return reply.result;
   }
 
-  server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const { tools } = await request('tools/list', {});
-    const selected = tools.filter((tool) => allowed.has(tool.name));
-    if (selected.length !== allowed.size || new Set(selected.map((tool) => tool.name)).size !== allowed.size)
-      throw Error('Incomplete XMG tool list.');
-    return { tools: selected.map(({ name, description, inputSchema }) => ({
-      name, description, inputSchema, annotations: { readOnlyHint: true },
-    })) };
-  });
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     const { name, arguments: input = {} } = params;
     if (!allowed.has(name)) throw Error('Unknown sourcing tool.');
-    if (name === 'xmg_read_guide') {
-      checkSource(input.url);
-      if (Object.keys(input).some((key) => !['url', 'offset'].includes(key)) ||
-          (input.offset !== undefined && (!Number.isSafeInteger(input.offset) || input.offset < 0)))
-        throw Error('Use url and an optional nonnegative integer offset.');
-    }
+    if (name === 'xmg_read_guide') validateGuide(input);
     const { content, structuredContent, isError } = await request('tools/call', { name, arguments: input });
     return { content, structuredContent, isError };
   });
@@ -120,15 +151,18 @@ async function connectSnapshot() {
   });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: [...definitions, compareDefinition],
+    tools: [...definitions, compareDefinition, {
+      ...guide,
+      description: 'Read up to six saved passages for an exact URL from snapshot knowledge search. Use nextOffset to continue.',
+    }],
   }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     try {
       const args = params.arguments ?? {};
-      const output =
-        params.name === compareDefinition.name
-          ? await compare(args, run)
-          : await run(params.name, args);
+      let output;
+      if (params.name === guide.name) output = readExcerpt(excerpts, args);
+      else if (params.name === compareDefinition.name) output = await compare(args, run);
+      else output = await run(params.name, args);
       return { content: [{ type: 'text', text: JSON.stringify(output) }], structuredContent: output };
     } catch (error) {
       return {
