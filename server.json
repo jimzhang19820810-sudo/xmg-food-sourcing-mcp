@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.xmgfood/frozen-food-sourcing",
   "title": "XMG Food – Frozen Food Sourcing MCP",
-  "description": "9 IQF sourcing tools to find products, read guides, compare packs, count cartons and draft RFQs.",
-  "version": "2.1.0",
+  "description": "16 IQF tools to compare packs and offers, plan blends, loads and retail runs, and draft RFQs.",
+  "version": "2.2.0",
   "websiteUrl": "https://xmgfood.com/mcp/guide",
   "repository": {
     "url": "https://github.com/jimzhang19820810-sudo/xmg-food-sourcing-mcp",
@@ -17,7 +17,7 @@
   ],
   "_meta": {
     "io.modelcontextprotocol.registry/publisher-provided": {
-      "toolCount": 9,
+      "toolCount": 16,
       "tools": [
         {
           "name": "xmg_search_products",
@@ -54,6 +54,34 @@
         {
           "name": "xmg_read_guide",
           "description": "Read six passages from one indexed product page, policy or buying guide using the exact source URL from xmg_search_knowledge or xmg_get_evidence. Supply nextOffset as offset to read the next passages."
+        },
+        {
+          "name": "xmg_plan_purchase_list",
+          "description": "Build one English RFQ draft for separately packed IQF products. Return cartons, residuals and one review link per line. No container fit claim or submission."
+        },
+        {
+          "name": "xmg_plan_iqf_blend",
+          "description": "Calculate net ingredient weights in a single finished blend. Omit percent for the catalog formula or provide all ingredient percentages totaling 100. No losses or availability assumed."
+        },
+        {
+          "name": "xmg_plan_private_label",
+          "description": "Translate store demand into retail packs, complete cartons, surplus and net kg. Requested format and printing minimums remain subject to supplier review."
+        },
+        {
+          "name": "xmg_request_sample",
+          "description": "Prepare an unsent English request for a sample and a potential order."
+        },
+        {
+          "name": "xmg_check_documents",
+          "description": "Compare up to four numeric requirements with reported values. Use one line per field with matching units and names. List document names separated by commas."
+        },
+        {
+          "name": "xmg_compare_offers",
+          "description": "Compare A and B on one delivery basis. Prices per net kg, yields in percent. Target is usable weight. Enter comparable specifications as text."
+        },
+        {
+          "name": "xmg_plan_load",
+          "description": "Use usable inside dimensions after clearances in mm and remaining payload in kg. For pallets provide all five pallet fields including usable deck dimensions and total loaded height limit."
         }
       ],
       "toolsUrl": "https://xmgfood.com/mcp/tools"

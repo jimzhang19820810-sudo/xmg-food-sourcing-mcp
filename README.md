@@ -1,6 +1,6 @@
-# XMG Food Sourcing MCP 2.1.0
+# XMG Food Sourcing MCP 2.2.0
 
-[Explore the nine tools](#tools) · [Plan a mixed order](https://xmgfood.com/mcp) · [Read the buyer guide](https://xmgfood.com/mcp/guide)
+[Explore the 16 tools](#tools) · [Plan a mixed order](https://xmgfood.com/mcp/planner) · [Read the buyer guide](https://xmgfood.com/mcp/guide)
 
 Search XMG Food’s frozen fruit, vegetable and mushroom catalog from an MCP client. Compare IQF cuts and pack sizes, check the net weight of an order, and draft an English request for quotation (RFQ).
 
@@ -58,7 +58,7 @@ Configure a local MCP client to start the server. Change the path to the locatio
 }
 ```
 
-Tool discovery runs locally using the nine published schemas. In live mode, tool calls and resource requests go to `https://xmgfood.com/mcp` over HTTPS. This mode requires internet access. The bridge sends tool names and arguments or resource identifiers and cursors. It omits client metadata and credentials. Use only public sourcing details.
+Tool discovery runs locally using 16 live schemas. In live mode, tool calls and resource requests go to `https://xmgfood.com/mcp` over HTTPS. This mode requires internet access. The bridge sends tool names and arguments or resource identifiers and cursors. It omits client metadata and credentials. Use only public sourcing details.
 
 To read a guide, call `xmg_search_knowledge`, copy a result URL into `xmg_read_guide` as `url`, and pass the returned `nextOffset` as `offset` to continue. Clients with resource support can also page through `resources/list` using `nextCursor` and read a listed URI with `resources/read`.
 
@@ -70,7 +70,7 @@ Browser navigation to the MCP address opens the sourcing guide. Opening a produc
 
 ## Offline snapshot
 
-All nine tools also run offline with a saved catalog. Use an exact URL from the saved excerpts for `xmg_read_guide`. Only passages in that snapshot are available. Resource browsing and new website content require live mode.
+The first nine tools in the table run offline with a saved catalog. Use an exact URL from the saved excerpts for `xmg_read_guide`. Only passages in that snapshot are available. Resource browsing and new website content require live mode.
 
 For an offline session, save a trusted copy of the public JSON outside your checkout and add `"--snapshot", "/absolute/path/to/catalog.json"` to the local client’s `args` array after the script path. The command below waits for an MCP client on standard input.
 
@@ -91,6 +91,27 @@ node src/index.mjs --snapshot /absolute/path/to/catalog.json
 | `xmg_get_evidence` | Product and inspection references and documents to request |
 | `xmg_prepare_inquiry` | An English RFQ draft for the buyer to review |
 | `xmg_read_guide` | Up to six passages from a source URL, with a continuation offset when available |
+| `xmg_plan_purchase_list` | Cartons and remaining kg for 2–12 distinct products, separate review links and one English draft |
+| `xmg_plan_iqf_blend` | Ingredient weights for a catalog recipe or custom percentages totaling 100% |
+| `xmg_plan_private_label` | Retail demand, whole cartons and extra packs for a proposed pack size |
+| `xmg_request_sample` | A sample request draft with the cut, sample weight and potential order volume |
+| `xmg_check_documents` | Numeric comparisons and a list of missing documents based on the supplied text |
+| `xmg_compare_offers` | Two offers compared by usable weight, yield and full cases on the same delivery basis |
+| `xmg_plan_load` | A carton capacity estimate using usable space, payload and optional pallet dimensions |
+
+The last seven tools require live mode. Try the [buyer planner](https://xmgfood.com/mcp/planner) or call `xmg_plan_purchase_list` with these arguments.
+
+```json
+{
+  "lines": [
+    {"product": "broccoli", "kg": 8001},
+    {"product": "sweet-corn", "kg": 7000}
+  ],
+  "destination": "Rotterdam"
+}
+```
+
+Review the cut and pack for each line. A remaining kilogram means the target falls between full cartons. Confirm any change with the buyer. A loading estimate requires separate checks for airflow, handling and carrier limits.
 
 In live mode, `xmg_compare_packs` also accepts `outer_units` and `inner_units`. Enter a whole count. For example, if each carton holds 20 bags, a request for 10,001 bags gives two options. Order 500 cartons for 10,000 bags or 501 cartons for 10,020 bags. Review the pack and any estimated values before sending an inquiry.
 
