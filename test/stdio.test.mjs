@@ -68,7 +68,7 @@ test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
   );
   const { tools } = await client.listTools();
   assert.equal(tools.length, 9);
-  assert.equal(client.getServerVersion().version, '2.1.0');
+  assert.equal(client.getServerVersion().version, '2.2.0');
   assert.ok(tools.every((tool) => tool.annotations.readOnlyHint));
   const call = (name, args) => client.callTool({ name: 'xmg_' + name, arguments: args });
   const product = { product: 'example' };
@@ -112,7 +112,7 @@ test('stdio tools run locally and keep inquiry drafts in memory', async (t) => {
   assert.equal(await readFile(file, 'utf8'), JSON.stringify(fixture));
 });
 
-test('live discovery lists the nine release tools without fetching any data', async (t) => {
+test('live discovery lists the 16 release tools without fetching any data', async (t) => {
   const client = new Client({ name: 'discovery-test', version: '1.0.0' });
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
@@ -123,12 +123,44 @@ test('live discovery lists the nine release tools without fetching any data', as
   const { tools } = await client.listTools();
   const meta = JSON.parse(await readFile(new URL('../server.json', import.meta.url), 'utf8'));
   const release = meta._meta['io.modelcontextprotocol.registry/publisher-provided'];
-  assert.equal(meta.version, '2.1.0');
+  assert.equal(meta.version, '2.2.0');
   assert.equal(client.getServerVersion().version, meta.version);
-  assert.equal(new Set(tools.map((t) => t.name)).size, 9);
+  assert.equal(new Set(tools.map((t) => t.name)).size, 16);
+  assert.ok(Buffer.byteLength(JSON.stringify(meta._meta)) < 4096);
   assert.equal(release.toolCount, tools.length);
   assert.deepEqual(tools.map(({ name, description }) => ({ name, description })), release.tools);
   assert.ok(tools.every((t) => t.annotations.readOnlyHint));
   assert.deepEqual(tools.find((t) => t.name === 'xmg_compare_packs').inputSchema.properties.unit.enum,
     ['kg', 'mt', 'lb', 'outer_units', 'inner_units']);
+});
+
+test('all seven buyer calls preserve the supplied arguments over the live bridge', async (t) => {
+  const client = new Client({ name: 'buyer-test', version: '1.0.0' });
+  t.after(() => client.close());
+  const mock = `
+    globalThis.fetch = async (url, init) => {
+      const { id, method, params } = JSON.parse(init.body);
+      if (url !== 'https://xmgfood.com/mcp' || init.method !== 'POST' || method !== 'tools/call')
+        throw Error('Unexpected request');
+      return Response.json({ jsonrpc: '2.0', id, result: {
+        content: [{ type: 'text', text: JSON.stringify(params) }], structuredContent: params,
+      }});
+    };
+  `;
+  await client.connect(new StdioClientTransport({
+    command: process.execPath,
+    args: ['--import=data:text/javascript,' + encodeURIComponent(mock),
+      fileURLToPath(new URL('../src/index.mjs', import.meta.url))],
+  }));
+  const { tools } = await client.listTools();
+  for (const { name, inputSchema } of tools.slice(9)) {
+    assert.equal(inputSchema.additionalProperties, false);
+    assert.ok(inputSchema.required.length);
+    const args = Object.fromEntries(inputSchema.required.map((key) => {
+      const field = inputSchema.properties[key];
+      return [key, field.examples?.[0] ?? field.enum?.[0] ?? (field.type === 'string' ? 'Example' : 1)];
+    }));
+    const request = { name, arguments: args };
+    assert.deepEqual((await client.callTool(request)).structuredContent, request);
+  }
 });
