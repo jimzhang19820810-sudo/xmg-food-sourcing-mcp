@@ -6,6 +6,8 @@ import { ListToolsRequestSchema, CallToolRequestSchema, ListResourcesRequestSche
 import { create, definitions, terms, norm } from './engine.mjs';
 import { compare, compareDefinition } from './compare.mjs';
 
+import { buyerTools } from './buyers.mjs';
+
 async function loadCatalog(args) {
   if (args.length !== 2 || args[0] !== '--snapshot')
     throw Error('Usage: xmg-food-sourcing-mcp [--snapshot FILE]');
@@ -26,7 +28,7 @@ async function loadCatalog(args) {
 
 const args = process.argv.slice(2);
 const server = new Server(
-  { name: 'xmg-food-procurement', version: '2.1.0' },
+  { name: 'xmg-food-procurement', version: '2.2.0' },
   { capabilities: args.length ? { tools: {} } : { tools: {}, resources: {} } },
 );
 
@@ -82,7 +84,7 @@ const liveDefinitions = definitions.map((tool) => tool.name === 'xmg_search_know
 
 function connectLive() {
   const version = '2025-11-25';
-  const tools = [...liveDefinitions, liveCompare, guide];
+  const tools = [...liveDefinitions, liveCompare, guide, ...buyerTools];
   const allowed = new Set(tools.map((tool) => tool.name));
   let sequence = 0;
 
